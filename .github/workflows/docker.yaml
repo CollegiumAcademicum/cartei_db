@@ -28,8 +28,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://cartei:cartei@localhost:5432/cartei
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       # Newest migration must apply, roll back and re-apply; models must match
       # the migrations. (A full downgrade to base fails on an old unnamed FK.)
@@ -53,10 +53,10 @@ jobs:
       packages: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -68,7 +68,7 @@ jobs:
 
       # :<sha> stays pullable to pin or roll back a migration image.
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
