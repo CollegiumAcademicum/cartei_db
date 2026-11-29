@@ -14,7 +14,7 @@ from cartei_db.models.uebergabe import Uebergabe
 
 @pytest.fixture
 def room(session):
-    b = Building(name="NB_UB")
+    b = Building(name="NB_UB", street="Teststraße 1", postal_code="69126", city="Heidelberg")
     session.add(b); session.flush()
     w = WG(building_id=b.id, name="3.01")
     session.add(w); session.flush()

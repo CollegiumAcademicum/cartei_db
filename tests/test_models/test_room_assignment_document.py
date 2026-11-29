@@ -27,7 +27,7 @@ def assignment(session):
     )
     session.add(t)
     session.flush()
-    b = Building(name="NB_RAD")
+    b = Building(name="NB_RAD", street="Teststraße 1", postal_code="69126", city="Heidelberg")
     session.add(b)
     session.flush()
     w = WG(building_id=b.id, name="3.03")

@@ -15,7 +15,7 @@ from cartei_db.models.wg_damage import WGDamage
 
 @pytest.fixture
 def fixtures(session):
-    b = Building(name="Altbau")
+    b = Building(name="Altbau", street="Teststraße 1", postal_code="69126", city="Heidelberg")
     session.add(b)
     session.flush()
     wg = WG(building_id=b.id, name="WG 1")
