@@ -25,6 +25,8 @@ from cartei_db.models.impersonation_event import ImpersonationEvent
 from cartei_db.models.confidentiality_clearance_event import ConfidentialityClearanceEvent
 from cartei_db.models.uebergabe import Uebergabe
 from cartei_db.models.ag_membership_event import AGMembershipEvent
+from cartei_db.models.damage_cost import DamageCost
+from cartei_db.models.deposit_settlement import DepositSettlement
 
 __all__ = [
     "Building", "WG", "Room", "Tenant", "TenantRoomAssignment",
@@ -36,4 +38,5 @@ __all__ = [
     "SelbstverpflichtungEngagementDocument",
     "RoomDamage", "WGDamage", "UserSession", "ImpersonationEvent",
     "ConfidentialityClearanceEvent", "Uebergabe", "AGMembershipEvent",
+    "DamageCost", "DepositSettlement",
 ]
