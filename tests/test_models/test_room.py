@@ -8,7 +8,7 @@ from cartei_db.base import EntityHistory
 
 @pytest.fixture
 def wg(session):
-    b = Building(name="NB_Room")
+    b = Building(name="NB_Room", street="Teststraße 1", postal_code="69126", city="Heidelberg")
     session.add(b)
     session.flush()
     w = WG(building_id=b.id, name="1.05")

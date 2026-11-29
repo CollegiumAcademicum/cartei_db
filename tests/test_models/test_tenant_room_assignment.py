@@ -24,7 +24,7 @@ def tenant(session):
 
 @pytest.fixture
 def room(session):
-    b = Building(name="NB_TRA")
+    b = Building(name="NB_TRA", street="Teststraße 1", postal_code="69126", city="Heidelberg")
     session.add(b)
     session.flush()
     w = WG(building_id=b.id, name="2.03")
