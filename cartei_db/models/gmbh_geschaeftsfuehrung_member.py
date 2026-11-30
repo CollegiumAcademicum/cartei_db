@@ -7,18 +7,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 from cartei_db.base import Base, Historized
 
 
-class Zeichnungsberechtigung(Historized, Base):
-    """A person allowed to sign on behalf of the GmbH for a term without being on
-    the Geschäftsführung (CArtei#164). Together with the Geschäftsführung members
-    linked to a tenant, these are the only valid GmbH signers on documents; the
-    check against the signing date is done by CArtei, not the DB (terms get
-    corrected retroactively). ends_on NULL = still authorized."""
+class GmbhGeschaeftsfuehrungMember(Historized, Base):
+    """A tenant on the GmbH's Geschäftsführung for a term (gmbh_: other
+    Körperschaften have their own boards and signatories). Source of the names
+    printed at the bottom of official documents (the tenant's first + last name):
+    a document dated D lists the members whose term covers D. Members may sign
+    for the GmbH during their term (CArtei#164). ends_on NULL = still in office."""
 
-    __tablename__ = "zeichnungsberechtigung"
+    __tablename__ = "gmbh_geschaeftsfuehrung_member"
     __table_args__ = (
         CheckConstraint(
             "ends_on IS NULL OR ends_on >= starts_on",
-            name="zeichnungsberechtigung_term_order",
+            name="gmbh_geschaeftsfuehrung_member_term_order",
         ),
     )
 
