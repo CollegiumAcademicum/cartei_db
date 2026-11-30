@@ -26,6 +26,7 @@ from cartei_db.models.confidentiality_clearance_event import ConfidentialityClea
 from cartei_db.models.uebergabe import Uebergabe
 from cartei_db.models.ag_membership_event import AGMembershipEvent
 from cartei_db.models.geschaeftsfuehrung_member import GeschaeftsfuehrungMember
+from cartei_db.models.zeichnungsberechtigung import Zeichnungsberechtigung
 
 __all__ = [
     "Building", "WG", "Room", "Tenant", "TenantRoomAssignment",
@@ -37,5 +38,5 @@ __all__ = [
     "SelbstverpflichtungEngagementDocument",
     "RoomDamage", "WGDamage", "UserSession", "ImpersonationEvent",
     "ConfidentialityClearanceEvent", "Uebergabe", "AGMembershipEvent",
-    "GeschaeftsfuehrungMember",
+    "GeschaeftsfuehrungMember", "Zeichnungsberechtigung",
 ]
