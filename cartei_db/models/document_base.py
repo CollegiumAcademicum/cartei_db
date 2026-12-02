@@ -34,8 +34,8 @@ class DocumentColumns(TenantDocumentColumns):
 
 class RoomAssignmentDocumentColumns:
     """Shared columns for every per-type room-assignment document table
-    (mietvertrag_document, mietbedingungen_document,
-    wohnungsgeberbescheinigung_document). Parallel to DocumentColumns but keyed
+    (currently only wohnungsgeberbescheinigung_document; Mietvertrag and
+    Mietbedingungen moved to per-tenant in 7684c61cd9a4). Parallel to DocumentColumns but keyed
     on the tenancy (tenant_room_assignment) rather than the person, and with no
     signed_at — signing semantics differ per type, so each concrete table adds
     its own signature columns. Append-only: the only mutation allowed is a
