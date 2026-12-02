@@ -1,6 +1,11 @@
 from enum import Enum
 
 
+# FreeIPA org group names an AG-Abfrage is keyed on (ag_name): ag./gr./in. + a
+# lowercase name (FreeIPA lowercases group names).
+AG_NAME_PATTERN = r"^(ag|gr|in)\.[a-z0-9][a-z0-9._-]*$"
+
+
 class AGStatus(Enum):
     ZU_AKTIV = "ZU_AKTIV"
     AKTIV = "AKTIV"
@@ -31,12 +36,14 @@ class EnrollmentType(Enum):
 class NoteSourceGroup(str, Enum):
     mietverwaltung = "mietverwaltung"
     clustersprechende = "clustersprechende"
+    belegung = "belegung"  # shared thread on room assignments (Mietverwaltung + Belegium)
 
 
 class NoteSubjectType(str, Enum):
     tenant = "tenant"
     cluster = "cluster"
     wg = "wg"
+    room_assignment = "room_assignment"
 
 
 class DamageSize(str, Enum):
