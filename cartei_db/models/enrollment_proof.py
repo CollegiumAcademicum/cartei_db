@@ -2,12 +2,14 @@ from datetime import date, datetime
 from typing import Optional
 from sqlalchemy import Boolean, Date, DateTime, Enum as SAEnum, ForeignKey, Integer, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
-from cartei_db.base import Base
+from cartei_db.base import Base, Historized
 from cartei_db.enums import EnrollmentType
 
 
-class EnrollmentProof(Base):
+class EnrollmentProof(Historized, Base):
     __tablename__ = "enrollment_proof"
+    # The PDF never changes after upload; snapshotting it would bloat entity_history.
+    __history_exclude__ = {"file_data"}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)

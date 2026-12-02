@@ -37,6 +37,9 @@ def engine():
         from cartei_db.ag_membership_triggers import ag_membership_event_immutable_sql
         for stmt in ag_membership_event_immutable_sql():
             conn.execute(text(stmt))
+        from cartei_db.history_triggers import entity_history_immutable_sql
+        for stmt in entity_history_immutable_sql():
+            conn.execute(text(stmt))
     yield eng
     Base.metadata.drop_all(eng)
     with eng.begin() as conn:
@@ -45,6 +48,7 @@ def engine():
         conn.execute(text("DROP FUNCTION IF EXISTS impersonation_event_immutable() CASCADE"))
         conn.execute(text("DROP FUNCTION IF EXISTS confidentiality_clearance_event_immutable() CASCADE"))
         conn.execute(text("DROP FUNCTION IF EXISTS ag_membership_event_immutable() CASCADE"))
+        conn.execute(text("DROP FUNCTION IF EXISTS entity_history_immutable() CASCADE"))
     eng.dispose()
 
 
