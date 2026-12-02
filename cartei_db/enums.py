@@ -39,15 +39,6 @@ class NoteSubjectType(str, Enum):
     wg = "wg"
 
 
-class DocumentType(str, Enum):
-    datenschutz = "datenschutz"
-    photoerlaubnis = "photoerlaubnis"
-    vertraulichkeitserklaerung = "vertraulichkeitserklaerung"
-    sepa_lastschriftmandat = "sepa_lastschriftmandat"
-    bescheid_ausbildungsstelle = "bescheid_ausbildungsstelle"
-    selbstverpflichtung_engagement = "selbstverpflichtung_engagement"
-
-
 class DamageSize(str, Enum):
     LT1 = "LT1"   # < 1 cm
     MID = "MID"   # 1–5 cm

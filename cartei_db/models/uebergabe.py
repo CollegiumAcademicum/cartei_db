@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cartei_db.base import Base, Historized
@@ -17,6 +17,10 @@ class Uebergabe(Historized, Base):
     assignment's date window. No PDF / signed scan yet (deferred)."""
 
     __tablename__ = "uebergabe"
+    __table_args__ = (
+        CheckConstraint("outgoing_assignment_id IS NOT NULL OR incoming_assignment_id IS NOT NULL",
+                        name="uebergabe_has_side"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     room_id: Mapped[int] = mapped_column(ForeignKey("room.id"), nullable=False)

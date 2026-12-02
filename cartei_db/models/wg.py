@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cartei_db.base import Base
@@ -10,6 +10,7 @@ class WG(Base):
     __tablename__ = "wg"
     __table_args__ = (
         CheckConstraint(f"cluster IN ({', '.join(repr(c) for c in VALID_CLUSTERS)})", name="wg_cluster_valid"),
+        UniqueConstraint("building_id", "name", name="uq_wg_building_name"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
