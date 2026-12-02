@@ -7,6 +7,7 @@ from cartei_db.base import Base, Historized
 
 class TenantRoomAssignment(Historized, Base):
     __tablename__ = "tenant_room_assignment"
+    __history_mask__ = {"deposit_iban"}
     # No overlap constraint per room: two-bed rooms and sublets overlap legitimately.
     # Sublet only one way: is_sublet without a source is fine (main tenant not in CArtei).
     __table_args__ = (
@@ -22,8 +23,8 @@ class TenantRoomAssignment(Historized, Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)
-    room_id: Mapped[int] = mapped_column(ForeignKey("room.id"), nullable=False)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False, index=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("room.id"), nullable=False, index=True)
     moved_in: Mapped[date] = mapped_column(Date, nullable=False)
     moved_out: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     mailbox_key_received: Mapped[Optional[date]] = mapped_column(Date, nullable=True)

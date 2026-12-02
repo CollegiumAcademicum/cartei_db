@@ -15,6 +15,6 @@ class AGAbfrageResult(Historized, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     abfrage_id: Mapped[int] = mapped_column(ForeignKey("ag_abfrage.id"), nullable=False)
     ag_name: Mapped[str] = mapped_column(String, nullable=False)
-    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False, index=True)
     status: Mapped[AGStatus] = mapped_column(SAEnum(AGStatus), nullable=False)
     note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
