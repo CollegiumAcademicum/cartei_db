@@ -18,14 +18,28 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# The only document types CArtei ever wrote signers for (co-signer feature,
+# removed 2026-08-17 in CArtei 3a8da36).
+_SIGNED_TYPES = ('datenschutz', 'photoerlaubnis', 'vertraulichkeitserklaerung')
+
+
 def upgrade() -> None:
-    """cartei_db#24: CArtei never writes document_signer (only its dev seed did),
-    and the polymorphic table had no FK and no append-only trigger. Refuse to
-    drop it if a deployment does hold rows, instead of losing them silently."""
-    rows = op.get_bind().execute(sa.text("SELECT count(*) FROM document_signer")).scalar()
+    """cartei_db#24: CArtei stopped writing document_signer on 2026-08-17 and the
+    polymorphic table had no FK and no append-only trigger. Prod holds only
+    signers of revoked test uploads from that day; those carry nothing worth
+    keeping and are deleted. Anything else makes the migration refuse, instead
+    of losing signatures silently."""
+    conn = op.get_bind()
+    for t in _SIGNED_TYPES:
+        conn.execute(sa.text(
+            f"DELETE FROM document_signer s USING {t}_document d "
+            f"WHERE s.document_type = :t AND s.document_id = d.id AND d.revoked_at IS NOT NULL"
+        ), {"t": t})
+    rows = conn.execute(sa.text("SELECT count(*) FROM document_signer")).scalar()
     if rows:
         raise RuntimeError(
-            f"document_signer has {rows} row(s); export or delete them before dropping the table"
+            f"document_signer has {rows} row(s) for non-revoked documents; "
+            "export or delete them before dropping the table"
         )
     op.drop_table('document_signer')
 
