@@ -1,11 +1,22 @@
 from datetime import datetime
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from cartei_db.base import Base
+from cartei_db.enums import NoteSourceGroup, NoteSubjectType
+
+
+def _in(column, enum) -> str:
+    return f"{column} IN ({', '.join(repr(e.value) for e in enum)})"
 
 
 class InternalNote(Base):
     __tablename__ = "internal_note"
+    # subject_id is polymorphic (tenant / cluster / wg / room_assignment) and has no
+    # FK by design: integrity of the target is app-level, as for every note.
+    __table_args__ = (
+        CheckConstraint(_in("source_group", NoteSourceGroup), name="internal_note_source_group_valid"),
+        CheckConstraint(_in("subject_type", NoteSubjectType), name="internal_note_subject_type_valid"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)

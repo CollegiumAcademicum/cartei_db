@@ -131,3 +131,58 @@ def test_room_name_unique_per_wg(session, wg, room):
 
 def test_wg_name_unique_per_building(session, wg):
     _rejects(session, WG(building_id=wg.building_id, name=wg.name))
+
+
+# categorical text columns (cartei_db#29)
+
+def _note(author, **kw):
+    from cartei_db.models.internal_note import InternalNote
+    return InternalNote(**{
+        "body": "x", "source_group": "mietverwaltung", "subject_type": "tenant",
+        "subject_id": author.id, "created_at": datetime(2026, 12, 2, 9, 0, tzinfo=timezone.utc),
+        "created_by_id": author.id, **kw,
+    })
+
+
+@pytest.mark.parametrize("source_group, subject_type", [
+    ("mietverwaltung", "tenant"), ("clustersprechende", "cluster"),
+    ("clustersprechende", "wg"), ("belegung", "room_assignment"),
+])
+def test_note_known_categories_pass(session, source_group, subject_type):
+    a = _tenant(session, f"inv_note_{source_group}_{subject_type}")
+    session.add(_note(a, source_group=source_group, subject_type=subject_type))
+    session.flush()
+
+
+@pytest.mark.parametrize("kw", [{"source_group": "Mietverwaltung"}, {"subject_type": "room"}])
+def test_note_unknown_category_rejected(session, kw):
+    _rejects(session, _note(_tenant(session, "inv_note_bad"), **kw))
+
+
+def test_enums_match_cartei_usage():
+    # CArtei writes these; the CHECK is built from the enums, so they must list them.
+    from cartei_db.enums import NoteSourceGroup, NoteSubjectType
+    assert {g.value for g in NoteSourceGroup} == {"mietverwaltung", "clustersprechende", "belegung"}
+    assert {t.value for t in NoteSubjectType} == {"tenant", "cluster", "wg", "room_assignment"}
+
+
+@pytest.mark.parametrize("name, ok", [
+    ("ag.it", True), ("gr.cluster", True), ("in.gemeinschaft", True), ("ag.oeffentlichkeit", True),
+    ("ag.", False), ("it", False), ("admins", False), ("AG.it", False), ("ag.IT", False), ("", False),
+])
+def test_ag_name_format(session, name, ok):
+    from cartei_db.enums import AGHealth, AGStatus
+    from cartei_db.models.ag_abfrage_health import AGAbfrageHealth
+    from cartei_db.models.ag_abfrage_result import AGAbfrageResult
+    ab = AGAbfrage(date=date(2026, 5, 1), ends_at=date(2026, 5, 2), grace_ends_at=date(2026, 5, 3))
+    session.add(ab); session.flush()
+    t = _tenant(session, "inv_ag")
+    for obj in (AGAbfrageResult(abfrage_id=ab.id, ag_name=name, tenant_id=t.id, status=AGStatus.AKTIV),
+                AGAbfrageHealth(abfrage_id=ab.id, ag_name=name, health=AGHealth.GESUND)):
+        if ok:
+            session.add(obj); session.flush()
+        else:
+            with session.begin_nested():
+                session.add(obj)
+                with pytest.raises(IntegrityError):
+                    session.flush()
