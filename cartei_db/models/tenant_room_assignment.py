@@ -7,6 +7,7 @@ from cartei_db.base import Base, Historized
 
 class TenantRoomAssignment(Historized, Base):
     __tablename__ = "tenant_room_assignment"
+    __history_mask__ = {"deposit_iban"}
     # No overlap constraint per room: two-bed rooms and sublets overlap legitimately.
     # Sublet only one way: is_sublet without a source is fine (main tenant not in CArtei).
     __table_args__ = (

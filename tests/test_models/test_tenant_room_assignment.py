@@ -110,4 +110,30 @@ def test_assignment_update_writes_history_incl_iban(session, tenant, room):
     session.flush()
     h = session.query(EntityHistory).filter_by(entity_type="tenant_room_assignment", entity_id=a.id).one()
     assert h.snapshot["moved_out"] is None
-    assert h.snapshot["deposit_iban"] == "DE00 1111"  # IBAN changes are logged (CArtei#115)
+    # IBAN changes are logged (CArtei#115), but masked: no full IBAN copies in history (#28).
+    assert h.snapshot["deposit_iban"] == "DE •••• 1111"
+
+
+@pytest.mark.parametrize("old, new", [
+    ("DE89 3704 0044 0532 0130 00", "DE12 5001 0517 0648 4898 90"),
+    ("DE89 3704 0044 0532 0130 00", "DE11 1111 1111 1111 1130 00"),  # same country + last 4
+])
+def test_iban_only_change_is_still_logged(session, tenant, room, old, new):
+    # Change detection runs on the unmasked values; only the stored snapshot is masked.
+    from cartei_db.base import EntityHistory
+    a = TenantRoomAssignment(tenant_id=tenant.id, room_id=room.id, moved_in=date(2026, 1, 1),
+                             deposit_iban=old)
+    session.add(a)
+    session.flush()
+    a.deposit_iban = new
+    session.flush()
+    h = session.query(EntityHistory).filter_by(entity_type="tenant_room_assignment", entity_id=a.id).one()
+    assert h.snapshot["deposit_iban"] == "DE •••• 3000"
+
+
+@pytest.mark.parametrize("value, masked", [
+    (None, None), ("", ""), ("DE12", "••••"), ("de89370400440532013000", "de •••• 3000"),
+])
+def test_audit_mask(session, value, masked):
+    from sqlalchemy import text
+    assert session.execute(text("SELECT audit_mask(:v)"), {"v": value}).scalar() == masked

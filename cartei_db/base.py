@@ -37,6 +37,24 @@ class EntityHistory(Base):
 
 class Historized:
     __history_exclude__: set[str] = set()
+    # Logged, but stored masked via audit_mask() (e.g. IBANs): changes stay
+    # visible and detectable without full copies in entity_history.
+    __history_mask__: set[str] = set()
+
+
+# Country code + last 4 of an IBAN-like value ("DE •••• 3000"); NULL and '' pass
+# through, anything too short to mask meaningfully becomes "••••". CArtei's
+# history view masks the live row the same way (app/history.py) - keep in sync.
+AUDIT_MASK_FUNCTION_SQL = """
+CREATE OR REPLACE FUNCTION audit_mask(v text) RETURNS text AS $$
+    SELECT CASE
+        WHEN v IS NULL OR v = '' THEN v
+        WHEN length(regexp_replace(v, '\\s', '', 'g')) <= 6 THEN '••••'
+        ELSE left(regexp_replace(v, '\\s', '', 'g'), 2) || ' •••• '
+             || right(regexp_replace(v, '\\s', '', 'g'), 4)
+    END
+$$ LANGUAGE sql IMMUTABLE;
+"""
 
 
 AUDIT_FUNCTION_SQL = """
@@ -45,18 +63,30 @@ DECLARE
     snap jsonb;
     new_snap jsonb;
     col  text;
+    masked text[] := '{}';
 BEGIN
     snap := to_jsonb(OLD);
     IF TG_OP = 'UPDATE' THEN new_snap := to_jsonb(NEW); END IF;
+    -- Args: 'col' = excluded, 'mask:col' = stored masked (see audit_mask).
     FOREACH col IN ARRAY coalesce(TG_ARGV, '{}') LOOP
-        snap := snap - col;
-        new_snap := new_snap - col;
+        IF col LIKE 'mask:%' THEN
+            masked := masked || substr(col, 6);
+        ELSE
+            snap := snap - col;
+            new_snap := new_snap - col;
+        END IF;
     END LOOP;
     -- An UPDATE that only touches excluded columns (e.g. tenant.email_refreshed_at,
-    -- bumped on every email cache refresh) is not history-worthy.
+    -- bumped on every email cache refresh) is not history-worthy. Masked columns
+    -- are compared unmasked, so any change to them is still logged.
     IF TG_OP = 'UPDATE' AND snap = new_snap THEN
         RETURN NULL;
     END IF;
+    FOREACH col IN ARRAY masked LOOP
+        IF jsonb_typeof(snap -> col) = 'string' THEN
+            snap := jsonb_set(snap, ARRAY[col], to_jsonb(audit_mask(snap ->> col)));
+        END IF;
+    END LOOP;
     INSERT INTO entity_history(entity_type, entity_id, snapshot, changed_at, changed_by, change_source)
     VALUES (
         TG_TABLE_NAME, OLD.id, snap, now(),
@@ -72,8 +102,10 @@ SECURITY DEFINER SET search_path = pg_catalog, public;
 """
 
 
-def create_audit_trigger_sql(table: str, exclude: set[str] = frozenset()) -> str:
-    args = ", ".join(repr(c) for c in sorted(exclude))
+def create_audit_trigger_sql(
+    table: str, exclude: set[str] = frozenset(), mask: set[str] = frozenset()
+) -> str:
+    args = ", ".join([repr(c) for c in sorted(exclude)] + [repr(f"mask:{c}") for c in sorted(mask)])
     return (
         f"CREATE OR REPLACE TRIGGER {table}_audit AFTER UPDATE OR DELETE ON {table} "
         f"FOR EACH ROW EXECUTE FUNCTION audit_history({args});"
