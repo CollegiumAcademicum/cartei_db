@@ -1,11 +1,16 @@
 from decimal import Decimal
-from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from cartei_db.base import Base, Historized
 
 
 class Room(Historized, Base):
     __tablename__ = "room"
+    __table_args__ = (
+        # 0 = size not entered yet (seed placeholder), so >= rather than >.
+        CheckConstraint("size_sqm >= 0", name="room_size_nonnegative"),
+        UniqueConstraint("wg_id", "name", name="uq_room_wg_name"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     wg_id: Mapped[int] = mapped_column(ForeignKey("wg.id"), nullable=False)

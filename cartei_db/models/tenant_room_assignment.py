@@ -1,12 +1,25 @@
 from datetime import date
 from typing import Optional
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, String
+from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 from cartei_db.base import Base, Historized
 
 
 class TenantRoomAssignment(Historized, Base):
     __tablename__ = "tenant_room_assignment"
+    # No overlap constraint per room: two-bed rooms and sublets overlap legitimately.
+    # Sublet only one way: is_sublet without a source is fine (main tenant not in CArtei).
+    __table_args__ = (
+        CheckConstraint("moved_out IS NULL OR moved_out >= moved_in",
+                        name="tenant_room_assignment_moved_order"),
+        CheckConstraint("key_returned IS NULL OR key_received IS NULL OR key_returned >= key_received",
+                        name="tenant_room_assignment_key_order"),
+        CheckConstraint("mailbox_key_returned IS NULL OR mailbox_key_received IS NULL "
+                        "OR mailbox_key_returned >= mailbox_key_received",
+                        name="tenant_room_assignment_mailbox_key_order"),
+        CheckConstraint("sublet_of_tenant_id IS NULL OR (is_sublet AND sublet_of_tenant_id <> tenant_id)",
+                        name="tenant_room_assignment_sublet_source"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)
