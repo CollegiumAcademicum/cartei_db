@@ -65,7 +65,10 @@ BEGIN
     );
     RETURN NULL;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+-- Runs as the owner, so least-privilege roles (cartei_vision) that may UPDATE an
+-- audited table get their history written without holding INSERT on entity_history.
+SECURITY DEFINER SET search_path = pg_catalog, public;
 """
 
 
