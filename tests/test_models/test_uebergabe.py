@@ -35,16 +35,25 @@ def inspector(session):
     return t
 
 
-def test_create_uebergabe(session, room, inspector):
-    u = Uebergabe(room_id=room.id, outgoing_assignment_id=None,
+@pytest.fixture
+def outgoing(session, room, inspector):
+    from cartei_db.models.tenant_room_assignment import TenantRoomAssignment
+    a = TenantRoomAssignment(tenant_id=inspector.id, room_id=room.id,
+                             moved_in=date(2025, 1, 1), is_sublet=False)
+    session.add(a); session.flush()
+    return a
+
+
+def test_create_uebergabe(session, room, inspector, outgoing):
+    u = Uebergabe(room_id=room.id, outgoing_assignment_id=outgoing.id,
                   conducted_by_id=inspector.id,
                   conducted_at=datetime(2026, 10, 7, 12, 0, tzinfo=timezone.utc))
     session.add(u); session.flush()
     assert u.id is not None and u.completed_at is None
 
 
-def test_complete_writes_history(session, room, inspector):
-    u = Uebergabe(room_id=room.id, conducted_by_id=inspector.id,
+def test_complete_writes_history(session, room, inspector, outgoing):
+    u = Uebergabe(room_id=room.id, conducted_by_id=inspector.id, outgoing_assignment_id=outgoing.id,
                   conducted_at=datetime(2026, 10, 7, 12, 0, tzinfo=timezone.utc))
     session.add(u); session.flush()
     u.completed_at = datetime(2026, 10, 7, 13, 0, tzinfo=timezone.utc)
