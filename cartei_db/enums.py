@@ -103,3 +103,9 @@ class ConfidentialityClearanceAction(str, Enum):
 class AGMembershipAction(str, Enum):
     JOIN = "JOIN"
     LEAVE = "LEAVE"
+
+
+class SessionEndReason(str, Enum):
+    LOGOUT = "LOGOUT"    # the user logged out
+    REVOKED = "REVOKED"  # an admin ended it (one device, one user, or everyone)
+    EXPIRED = "EXPIRED"  # timed out; found by CArtei's purge_sessions
