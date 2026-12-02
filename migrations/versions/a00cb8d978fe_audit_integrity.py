@@ -1,4 +1,4 @@
-"""audit integrity: enrollment_proof history, immutable entity_history
+"""audit integrity: enrollment_proof history + immutable file, immutable entity_history
 
 Revision ID: a00cb8d978fe
 Revises: a3c5e7f9b1d2
@@ -11,6 +11,9 @@ from alembic import op
 
 from cartei_db.base import (
     AUDIT_FUNCTION_SQL, create_audit_trigger_sql, drop_audit_trigger_sql,
+)
+from cartei_db.enrollment_proof_triggers import (
+    drop_enrollment_proof_file_immutable_sql, enrollment_proof_file_immutable_sql,
 )
 from cartei_db.history_triggers import (
     drop_entity_history_immutable_sql, entity_history_immutable_sql,
@@ -57,16 +60,22 @@ def upgrade() -> None:
     """cartei_db#25: enrollment_proof is updated in place by CArtei and the
     cartei_vision worker, so it gets an audit trigger (file_data excluded). The
     vision role has no INSERT on entity_history, so audit_history() becomes
-    SECURITY DEFINER. cartei_db#27: entity_history itself becomes append-only.
-    No backfill: existing proofs simply have no prior history."""
+    SECURITY DEFINER. Its file (file_data, file_name) becomes immutable, which
+    is what makes leaving file_data out of history safe. cartei_db#27:
+    entity_history itself becomes append-only. No backfill: existing proofs
+    simply have no prior history."""
     op.execute(AUDIT_FUNCTION_SQL)
     op.execute(create_audit_trigger_sql('enrollment_proof', {'file_data'}))
+    for stmt in enrollment_proof_file_immutable_sql():
+        op.execute(stmt)
     for stmt in entity_history_immutable_sql():
         op.execute(stmt)
 
 
 def downgrade() -> None:
     for stmt in drop_entity_history_immutable_sql():
+        op.execute(stmt)
+    for stmt in drop_enrollment_proof_file_immutable_sql():
         op.execute(stmt)
     op.execute(drop_audit_trigger_sql('enrollment_proof'))
     op.execute(_OLD_AUDIT_FUNCTION_SQL)

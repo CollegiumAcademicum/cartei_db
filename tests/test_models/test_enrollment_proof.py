@@ -112,3 +112,23 @@ def test_update_writes_history_without_file_data(session, tenant):
         entity_type="enrollment_proof", entity_id=proof.id).one()
     assert h.snapshot["valid_until"] == "2024-09-01"
     assert "file_data" not in h.snapshot
+
+
+@pytest.mark.parametrize("col, value", [("file_data", b"%PDF-1.4 other"), ("file_name", "other.pdf")])
+def test_file_is_immutable(session, tenant, col, value):
+    from sqlalchemy.exc import DBAPIError
+    proof = _proof(tenant)
+    session.add(proof)
+    session.flush()
+    setattr(proof, col, value)
+    with pytest.raises(DBAPIError):
+        session.flush()
+
+
+def test_other_columns_stay_editable(session, tenant):
+    proof = _proof(tenant)
+    session.add(proof)
+    session.flush()
+    proof.needs_human_review = True
+    proof.review_reason = "unreadable"
+    session.flush()
