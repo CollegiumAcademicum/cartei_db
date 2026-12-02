@@ -30,3 +30,8 @@ def test_python_listeners_removed():
     import cartei_db.base as base
     assert not hasattr(base, "_on_update")
     assert not hasattr(base, "_jsonify")
+
+
+def test_trigger_sql_with_mask():
+    sql = create_audit_trigger_sql("tenant_room_assignment", {"x"}, {"deposit_iban"})
+    assert "EXECUTE FUNCTION audit_history('x', 'mask:deposit_iban')" in sql
