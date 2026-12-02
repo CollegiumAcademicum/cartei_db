@@ -22,8 +22,8 @@ class TenantRoomAssignment(Historized, Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)
-    room_id: Mapped[int] = mapped_column(ForeignKey("room.id"), nullable=False)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False, index=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("room.id"), nullable=False, index=True)
     moved_in: Mapped[date] = mapped_column(Date, nullable=False)
     moved_out: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     mailbox_key_received: Mapped[Optional[date]] = mapped_column(Date, nullable=True)

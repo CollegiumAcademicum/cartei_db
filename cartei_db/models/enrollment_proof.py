@@ -12,7 +12,7 @@ class EnrollmentProof(Historized, Base):
     __history_exclude__ = {"file_data"}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenant.id"), nullable=False, index=True)
     enrollment_type: Mapped[EnrollmentType] = mapped_column(SAEnum(EnrollmentType), nullable=False)
     field_of_study: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     educational_institution: Mapped[Optional[str]] = mapped_column(String, nullable=True)

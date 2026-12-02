@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from cartei_db.base import Base
 from cartei_db.enums import NoteSourceGroup, NoteSubjectType
@@ -16,6 +16,7 @@ class InternalNote(Base):
     __table_args__ = (
         CheckConstraint(_in("source_group", NoteSourceGroup), name="internal_note_source_group_valid"),
         CheckConstraint(_in("subject_type", NoteSubjectType), name="internal_note_subject_type_valid"),
+        Index("ix_internal_note_subject", "subject_type", "subject_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
