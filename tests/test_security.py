@@ -67,8 +67,8 @@ def test_vision_update_is_audited_without_history_grant(su_conn):
         with su_conn.begin():
             tenant_id = su_conn.execute(text(
                 "INSERT INTO tenant (first_name, last_name, email, is_flinta, barrier_free_needed, "
-                "mailbox_list_opt_in, no_phone_number, soli_miete_wunsch) "
-                "VALUES ('Vi', 'Sion', 'v@example.com', false, false, false, false, 0) RETURNING id"
+                "mailbox_list_opt_in, soli_miete_wunsch) "
+                "VALUES ('Vi', 'Sion', 'v@example.com', false, false, false, 0) RETURNING id"
             )).scalar()
             proof_id = su_conn.execute(text(
                 "INSERT INTO enrollment_proof (tenant_id, enrollment_type, file_name, file_data, "

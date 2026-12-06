@@ -38,7 +38,6 @@ class Tenant(Historized, Base):
     barrier_free_needed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     mailbox_list_opt_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     profile_setup_completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    no_phone_number: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     soli_miete_wunsch: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), nullable=False, default=Decimal("0")
     )
