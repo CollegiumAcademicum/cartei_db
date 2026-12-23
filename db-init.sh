@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # shellcheck source=.env
 [ -f .env ] && set -a && source .env && set +a
@@ -7,8 +7,10 @@ set -e
 export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://cartei:cartei@localhost:5432/cartei}"
 export POSTGRES_DSN="${POSTGRES_DSN:-postgresql://cartei:cartei@localhost:5432/cartei}"
 
-docker compose up -d
-until docker compose exec -T db pg_isready -U cartei >/dev/null 2>&1; do sleep 1; done
+# Podman like the deployment; COMPOSE="docker compose" if you only have Docker.
+read -r -a compose <<< "${COMPOSE:-podman compose}"
+"${compose[@]}" up -d
+until "${compose[@]}" exec -T db pg_isready -U cartei >/dev/null 2>&1; do sleep 1; done
 uv run alembic upgrade head
 
 psql "$POSTGRES_DSN" \
