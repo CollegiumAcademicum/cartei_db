@@ -13,7 +13,6 @@ from cartei_db.models.photoerlaubnis_document import PhotoerlaubnisDocument
 from cartei_db.models.vertraulichkeitserklaerung_document import VertraulichkeitserklaerungDocument
 from cartei_db.models.mietvertrag_document import MietvertragDocument
 from cartei_db.models.mietbedingungen_document import MietbedingungenDocument
-from cartei_db.models.wohnungsgeberbescheinigung_document import WohnungsgeberbescheinigungDocument
 from cartei_db.models.sepa_lastschriftmandat_document import SepaLastschriftmandatDocument
 from cartei_db.models.bescheid_ausbildungsstelle_document import BescheidAusbildungsstelleDocument
 from cartei_db.models.selbstverpflichtung_engagement_document import SelbstverpflichtungEngagementDocument
@@ -33,7 +32,7 @@ __all__ = [
     "Building", "WG", "Room", "Tenant", "TenantRoomAssignment",
     "AGAbfrage", "AGAbfrageResult", "AGAbfrageHealth", "EnrollmentProof", "InternalNote",
     "DatenschutzDocument", "PhotoerlaubnisDocument", "VertraulichkeitserklaerungDocument",
-    "MietvertragDocument", "MietbedingungenDocument", "WohnungsgeberbescheinigungDocument",
+    "MietvertragDocument", "MietbedingungenDocument",
     "SepaLastschriftmandatDocument", "BescheidAusbildungsstelleDocument",
     "SelbstverpflichtungEngagementDocument",
     "RoomDamage", "WGDamage", "UserSession", "ImpersonationEvent",

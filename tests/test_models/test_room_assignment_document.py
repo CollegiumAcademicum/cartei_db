@@ -12,9 +12,6 @@ from cartei_db.models.tenant import Tenant
 from cartei_db.models.tenant_room_assignment import TenantRoomAssignment
 from cartei_db.models.mietvertrag_document import MietvertragDocument
 from cartei_db.models.mietbedingungen_document import MietbedingungenDocument
-from cartei_db.models.wohnungsgeberbescheinigung_document import (
-    WohnungsgeberbescheinigungDocument,
-)
 
 
 @pytest.fixture
@@ -45,16 +42,6 @@ def assignment(session):
     session.flush()
     a._tenant = t
     return a
-
-
-def _assignment_common(assignment):
-    """Per-assignment document (Wohnungsgeberbescheinigung), keyed on the tenancy."""
-    return dict(
-        tenant_room_assignment_id=assignment.id,
-        file_name="doc.pdf", file_data=b"%PDF-1.4 x",
-        uploaded_at=datetime(2026, 8, 2, 9, 0, tzinfo=timezone.utc),
-        uploaded_by_id=assignment._tenant.id,
-    )
 
 
 def _tenant_common(assignment):
@@ -88,19 +75,6 @@ def test_store_mietbedingungen(session, assignment):
     session.add(doc)
     session.flush()
     assert session.get(MietbedingungenDocument, doc.id).signed_at == date(2026, 8, 1)
-
-
-def test_store_wohnungsgeberbescheinigung(session, assignment):
-    doc = WohnungsgeberbescheinigungDocument(
-        **_assignment_common(assignment),
-        signed_at=date(2026, 8, 1),
-        company_signed_by_id=assignment._tenant.id,
-    )
-    session.add(doc)
-    session.flush()
-    fetched = session.get(WohnungsgeberbescheinigungDocument, doc.id)
-    assert fetched.signed_at == date(2026, 8, 1)
-    assert fetched.company_signed_by_id == assignment._tenant.id
 
 
 def test_delete_is_rejected(session, assignment):
