@@ -18,7 +18,6 @@ DOCUMENT_TABLES = (
     "vertraulichkeitserklaerung_document",
     "mietvertrag_document",
     "mietbedingungen_document",
-    "wohnungsgeberbescheinigung_document",
     "sepa_lastschriftmandat_document",
     "bescheid_ausbildungsstelle_document",
     "selbstverpflichtung_engagement_document",
