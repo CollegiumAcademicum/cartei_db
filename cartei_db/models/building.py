@@ -1,10 +1,10 @@
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from cartei_db.base import Base
+from cartei_db.base import Base, Historized
 
 
-class Building(Base):
+class Building(Historized, Base):
     """A CA house. Its postal address is the flat address on documents such
     as the Wohnungsgeberbescheinigung."""
 

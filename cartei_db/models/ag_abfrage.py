@@ -2,10 +2,10 @@ from datetime import date
 from typing import Optional
 from sqlalchemy import CheckConstraint, Date, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
-from cartei_db.base import Base
+from cartei_db.base import Base, Historized
 
 
-class AGAbfrage(Base):
+class AGAbfrage(Historized, Base):
     __tablename__ = "ag_abfrage"
     __table_args__ = (
         CheckConstraint("date <= ends_at AND ends_at <= grace_ends_at", name="ag_abfrage_date_order"),

@@ -1,12 +1,12 @@
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from cartei_db.base import Base
+from cartei_db.base import Base, Historized
 
 VALID_CLUSTERS = ["0A", "0B", "1A", "1B", "1C", "1D", "2A", "2B", "2C", "2D", "3A", "3B", "3C", "3D"]
 
 
-class WG(Base):
+class WG(Historized, Base):
     __tablename__ = "wg"
     __table_args__ = (
         CheckConstraint(f"cluster IN ({', '.join(repr(c) for c in VALID_CLUSTERS)})", name="wg_cluster_valid"),
