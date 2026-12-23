@@ -1,6 +1,25 @@
-# Cartei DB
+# cartei_db
 
-Shared PostgreSQL data layer for CArtei tenant management.
+**Schema source of truth** for CArtei, the tenant management system of Collegium
+Academicum: SQLAlchemy 2.0 models + Alembic migrations, imported by the CArtei web
+app (as `managed=False` mirrors) and by `cartei_vision`. Part of the
+[`cartei_project`](https://github.com/CollegiumAcademicum/cartei_project) umbrella repo.
+
+Before changing the schema, read the [conventions](https://github.com/CollegiumAcademicum/cartei_project/blob/main/docs/conventions.md):
+§1 (schema rule and **merge order**: add here first, drop only after CArtei stopped
+using it), §3 (models, migrations on a non-empty production DB) and §6 (`Historized`
+audit trail, append-only tables).
+
+## Layout
+
+| Path | What |
+|------|------|
+| `cartei_db/models/` | One model per file, re-exported in `__init__.py` |
+| `cartei_db/base.py` | `Base`, `Historized` (audit trigger → `entity_history`), actor contextvars |
+| `cartei_db/enums.py` | Enums |
+| `cartei_db/document_triggers.py` | Append-only triggers for document tables |
+| `migrations/versions/` | Alembic migrations (`<rev>_<slug>.py`) |
+| `db-grants.sql` | Scoped DB roles per service |
 
 ## Setup
 
@@ -10,7 +29,9 @@ cp .env.example .env
 ./db-init.sh
 ```
 
-This starts the DB container, runs Alembic migrations, and applies role grants.
+This starts a local Postgres 16 container, runs the Alembic migrations and applies
+the role grants. New migration: change the model, then
+`uv run alembic revision --autogenerate -m "<slug>"` and review the result.
 
 ## Running tests
 
