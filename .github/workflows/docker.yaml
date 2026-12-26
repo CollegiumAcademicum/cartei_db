@@ -2,7 +2,7 @@ name: Test, build and push Docker image
 
 on:
   push:
-    branches: [main]
+    branches: [main, test]  # test: staging, main: prod
   pull_request:
   workflow_dispatch:
 
@@ -65,9 +65,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Short commit SHA
-        id: sha
-        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      # main -> :latest and :<sha> (prod), test -> :test and :test-<sha> (staging).
+      - name: Image tags
+        id: tags
+        env:
+          IMAGE: ghcr.io/collegiumacademicum/cartei-db
+        run: |
+          short="${GITHUB_SHA::7}"
+          case "$GITHUB_REF" in
+            refs/heads/main) moving=latest pinned="$short" ;;
+            refs/heads/test) moving=test pinned="test-$short" ;;
+            *) echo "No image for $GITHUB_REF" >&2; exit 1 ;;
+          esac
+          {
+            echo "tags=$IMAGE:$moving,$IMAGE:$pinned"
+          } >> "$GITHUB_OUTPUT"
 
       # :<sha> stays pullable to pin or roll back a migration image.
       - name: Build and push
@@ -75,6 +87,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ghcr.io/collegiumacademicum/cartei-db:latest
-            ghcr.io/collegiumacademicum/cartei-db:${{ steps.sha.outputs.short }}
+          tags: ${{ steps.tags.outputs.tags }}
