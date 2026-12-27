@@ -5,7 +5,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY cartei_db/ cartei_db/
 RUN uv sync --frozen --no-dev --no-editable
 
-FROM python:3.14-slim-bookworm
+FROM python:3.15-slim-bookworm
 RUN groupadd --system --gid 10001 cartei \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin cartei
 WORKDIR /app
