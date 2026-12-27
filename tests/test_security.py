@@ -49,6 +49,7 @@ def test_role_and_grants_created_then_revoked(su_conn):
     """)).scalars().all()
     assert 'review_reason' in granted
     assert 'verified_at' in granted
+    assert 'verified_by_id' not in granted
     assert 'file_data' not in granted
 
     _drop_vision_role(su_conn)
@@ -84,6 +85,14 @@ def test_vision_update_is_audited_without_history_grant(su_conn):
                     su_conn.execute(text(
                         "INSERT INTO entity_history (entity_type, entity_id, snapshot, changed_at, "
                         "changed_by, change_source) VALUES ('x', 1, '{}', now(), 'forged', 'HUMAN')"))
+            # Low-privilege role must not be able to forge entity_history via a temp-table trigger.
+            with pytest.raises(Exception):
+                with su_conn.begin_nested():
+                    su_conn.execute(text("CREATE TEMP TABLE fake_tenant (id int)"))
+                    su_conn.execute(text(
+                        "CREATE TRIGGER fake_audit AFTER UPDATE ON pg_temp.fake_tenant "
+                        "FOR EACH ROW EXECUTE FUNCTION public.audit_history()"
+                    ))
             su_conn.execute(text("RESET ROLE"))
             changed_by = su_conn.execute(text(
                 "SELECT changed_by FROM entity_history "

@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+.env.*
+tests/
+docs/
+compose.yaml
+db-init.sh
+db-grants.sql
+*.egg-info

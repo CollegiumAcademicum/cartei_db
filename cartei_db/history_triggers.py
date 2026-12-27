@@ -13,7 +13,7 @@ CREATE OR REPLACE FUNCTION entity_history_immutable() RETURNS trigger AS $$
 BEGIN
     RAISE EXCEPTION 'entity_history rows are append-only (no update, delete or truncate)';
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SET search_path = pg_catalog;
 """
 
 
