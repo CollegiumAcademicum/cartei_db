@@ -48,10 +48,10 @@ jobs:
       - name: Run tests
         run: uv run --extra dev pytest -q
 
-  # Only tested migrations reach :latest (pod0 applies them on the next update).
+  # Build on PRs too so Dockerfile regressions fail before merge; push only on
+  # main/test after tests pass (pod0 applies :latest on the next update).
   build:
     needs: test
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,6 +63,7 @@ jobs:
           persist-credentials: false
 
       - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -71,6 +72,7 @@ jobs:
 
       # main -> :latest and :<sha> (prod), test -> :test and :test-<sha> (staging).
       - name: Image tags
+        if: github.event_name != 'pull_request'
         id: tags
         env:
           IMAGE: ghcr.io/collegiumacademicum/cartei-db
@@ -90,5 +92,5 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: true
-          tags: ${{ steps.tags.outputs.tags }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.tags.outputs.tags || 'cartei-db:pr' }}
