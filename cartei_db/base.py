@@ -1,4 +1,5 @@
 import contextvars
+import re
 from datetime import datetime
 from typing import Any
 
@@ -53,7 +54,7 @@ CREATE OR REPLACE FUNCTION audit_mask(v text) RETURNS text AS $$
         ELSE left(regexp_replace(v, '\\s', '', 'g'), 2) || ' •••• '
              || right(regexp_replace(v, '\\s', '', 'g'), 4)
     END
-$$ LANGUAGE sql IMMUTABLE;
+$$ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog;
 """
 
 
@@ -65,6 +66,9 @@ DECLARE
     col  text;
     masked text[] := '{}';
 BEGIN
+    IF TG_TABLE_SCHEMA <> 'public' THEN
+        RAISE EXCEPTION 'audit_history() may only be attached to tables in schema public';
+    END IF;
     snap := to_jsonb(OLD);
     IF TG_OP = 'UPDATE' THEN new_snap := to_jsonb(NEW); END IF;
     -- Args: 'col' = excluded, 'mask:col' = stored masked (see audit_mask).
@@ -84,28 +88,42 @@ BEGIN
     END IF;
     FOREACH col IN ARRAY masked LOOP
         IF jsonb_typeof(snap -> col) = 'string' THEN
-            snap := jsonb_set(snap, ARRAY[col], to_jsonb(audit_mask(snap ->> col)));
+            snap := jsonb_set(snap, ARRAY[col], to_jsonb(public.audit_mask(snap ->> col)));
         END IF;
     END LOOP;
-    INSERT INTO entity_history(entity_type, entity_id, snapshot, changed_at, changed_by, change_source)
+    INSERT INTO public.entity_history(entity_type, entity_id, snapshot, changed_at, changed_by, change_source)
     VALUES (
         TG_TABLE_NAME, OLD.id, snap, now(),
-        coalesce(current_setting('cartei.changed_by', true), 'system'),
-        coalesce(current_setting('cartei.change_source', true), 'SERVICE')
+        coalesce(nullif(current_setting('cartei.changed_by', true), ''), 'system'),
+        coalesce(nullif(current_setting('cartei.change_source', true), ''), 'SERVICE')
     );
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql
 -- Runs as the owner, so least-privilege roles (cartei_vision) that may UPDATE an
 -- audited table get their history written without holding INSERT on entity_history.
-SECURITY DEFINER SET search_path = pg_catalog, public;
+SECURITY DEFINER SET search_path = pg_catalog;
 """
+
+AUDIT_FUNCTION_REVOKE_SQL = "REVOKE ALL ON FUNCTION public.audit_history() FROM PUBLIC;"
+
+_SQL_IDENT_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def _require_ident(name: str) -> str:
+    if not _SQL_IDENT_RE.fullmatch(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
 
 
 def create_audit_trigger_sql(
     table: str, exclude: set[str] = frozenset(), mask: set[str] = frozenset()
 ) -> str:
-    args = ", ".join([repr(c) for c in sorted(exclude)] + [repr(f"mask:{c}") for c in sorted(mask)])
+    _require_ident(table)
+    args = ", ".join(
+        [f"'{_require_ident(c)}'" for c in sorted(exclude)]
+        + [f"'mask:{_require_ident(c)}'" for c in sorted(mask)]
+    )
     return (
         f"CREATE OR REPLACE TRIGGER {table}_audit AFTER UPDATE OR DELETE ON {table} "
         f"FOR EACH ROW EXECUTE FUNCTION audit_history({args});"
@@ -113,6 +131,7 @@ def create_audit_trigger_sql(
 
 
 def drop_audit_trigger_sql(table: str) -> str:
+    _require_ident(table)
     return f"DROP TRIGGER IF EXISTS {table}_audit ON {table};"
 
 

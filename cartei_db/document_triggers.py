@@ -26,7 +26,7 @@ DOCUMENT_TABLES = (
 _FUNCTION = """
 CREATE OR REPLACE FUNCTION document_append_only() RETURNS trigger AS $$
 BEGIN
-    IF TG_OP = 'DELETE' THEN
+    IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
         RAISE EXCEPTION 'document rows are append-only; revoke instead of deleting';
     END IF;
     IF OLD.revoked_at IS NOT NULL THEN
@@ -34,6 +34,9 @@ BEGIN
     END IF;
     IF NEW.revoked_at IS NULL THEN
         RAISE EXCEPTION 'the only permitted update to a document is a revocation';
+    END IF;
+    IF NEW.revoked_by_id IS NULL THEN
+        RAISE EXCEPTION 'revoking a document requires revoked_by_id';
     END IF;
     IF NEW.revoked_note IS NULL OR btrim(NEW.revoked_note) = '' THEN
         RAISE EXCEPTION 'revoking a document requires a revoked_note';
@@ -44,23 +47,28 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SET search_path = pg_catalog;
 """
 
 
-def _trigger_sql(table: str) -> str:
-    return (
+def _trigger_sql(table: str) -> list[str]:
+    return [
         f"CREATE OR REPLACE TRIGGER {table}_append_only "
         f"BEFORE UPDATE OR DELETE ON {table} "
-        f"FOR EACH ROW EXECUTE FUNCTION document_append_only();"
-    )
+        f"FOR EACH ROW EXECUTE FUNCTION document_append_only();",
+        f"CREATE OR REPLACE TRIGGER {table}_no_truncate "
+        f"BEFORE TRUNCATE ON {table} "
+        f"FOR EACH STATEMENT EXECUTE FUNCTION document_append_only();",
+    ]
 
 
 def document_append_only_sql(tables: tuple[str, ...] = DOCUMENT_TABLES) -> list[str]:
-    return [_FUNCTION] + [_trigger_sql(t) for t in tables]
+    return [_FUNCTION] + [stmt for t in tables for stmt in _trigger_sql(t)]
 
 
 def drop_document_append_only_sql(tables: tuple[str, ...] = DOCUMENT_TABLES) -> list[str]:
-    return [f"DROP TRIGGER IF EXISTS {t}_append_only ON {t}" for t in tables] + [
-        "DROP FUNCTION IF EXISTS document_append_only()"
-    ]
+    return (
+        [f"DROP TRIGGER IF EXISTS {t}_no_truncate ON {t}" for t in tables]
+        + [f"DROP TRIGGER IF EXISTS {t}_append_only ON {t}" for t in tables]
+        + ["DROP FUNCTION IF EXISTS document_append_only()"]
+    )

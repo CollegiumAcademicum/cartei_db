@@ -4,7 +4,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from cartei_db.base import (
-    Base, Historized, AUDIT_FUNCTION_SQL, AUDIT_MASK_FUNCTION_SQL, create_audit_trigger_sql,
+    Base, Historized, AUDIT_FUNCTION_REVOKE_SQL, AUDIT_FUNCTION_SQL,
+    AUDIT_MASK_FUNCTION_SQL, create_audit_trigger_sql,
 )
 
 
@@ -19,6 +20,10 @@ def engine():
     with eng.begin() as conn:
         conn.execute(text(AUDIT_MASK_FUNCTION_SQL))
         conn.execute(text(AUDIT_FUNCTION_SQL))
+        conn.execute(text(AUDIT_FUNCTION_REVOKE_SQL))
+        conn.execute(text(
+            "DO $$ BEGIN EXECUTE format('REVOKE TEMP ON DATABASE %I FROM PUBLIC', current_database()); END $$;"
+        ))
         for cls in Historized.__subclasses__():
             conn.execute(text(create_audit_trigger_sql(
                 cls.__tablename__, cls.__history_exclude__, cls.__history_mask__

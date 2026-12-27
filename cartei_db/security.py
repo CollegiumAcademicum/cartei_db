@@ -16,8 +16,10 @@ DO $$ BEGIN
 END $$;
 """
 
+# verified_by_id is deliberately omitted: cartei_vision only performs automated
+# verification (verified_by_id stays NULL) and must not impersonate a human verifier.
 _UPDATE_COLS = (
-    "verified_at, verified_by_id, enrollment_type, field_of_study, "
+    "verified_at, enrollment_type, field_of_study, "
     "educational_institution, valid_until, needs_human_review, review_reason"
 )
 
