@@ -10,6 +10,10 @@ Before changing the schema, read the [conventions](https://github.com/CollegiumA
 using it), §3 (models, migrations on a non-empty production DB) and §6 (`Historized`
 audit trail, append-only tables).
 
+`main` is migrated in prod at 04:00, `test` on
+[staging](https://cartei-staging.ca-hd.de) a few minutes after a push. Try a migration there
+before opening the PR to `main`; never merge `test` into `main` (conventions §12).
+
 ## Layout
 
 | Path | What |
